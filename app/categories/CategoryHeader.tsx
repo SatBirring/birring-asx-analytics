@@ -17,7 +17,8 @@ export default function CategoryHeader({
       <h1 className={styles.title}>ASX Behavioural Categories</h1>
 
       <p className={styles.subtitle}>
-        The FINAL VERDICT Signals are derived from Multi‑Dimention analytics.
+        The FINAL VERDICT Signals are derived from Multi‑Dimention analytics. Click on icon's below to see the category results
+      
       </p>
 
       <div

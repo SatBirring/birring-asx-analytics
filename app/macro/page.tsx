@@ -141,7 +141,22 @@ export default function MacroPage() {
         >
           📁 Stock Categories
         </button>
+
+        
       </div>
+      <br />
+
+      Contact:{" "}
+   <a
+  href="mailto:birringanalytics@outlook.com"
+  style={{ color: "#040d41" }}
+>
+  birringanalytics@outlook.com
+   </a>
+
+   <br /> 
     </div>
   );
+
+  
 }

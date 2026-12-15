@@ -47,6 +47,18 @@ export default function HeroBlock() {
          
         Trend • Momentum • Liquidity • Volatility • Macro Alignment • Risk
       </p>
+
+      <br />
+
+      Contact:{" "}
+   <a
+  href="mailto:birringanalytics@outlook.com"
+  style={{ color: "#9cc9ff" }}
+>
+  birringanalytics@outlook.com
+   </a>
+
+   <br /> 
     </div>
   );
 }

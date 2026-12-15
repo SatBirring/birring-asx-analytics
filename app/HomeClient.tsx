@@ -55,7 +55,7 @@ function Top10Strong() {
   return (
     <div
       style={{
-        backgroundColor: "#102544",
+        backgroundColor: "#164c61",
         padding: "20px",
         borderRadius: "10px",
         border: "1px solid #1c3558",
@@ -193,7 +193,7 @@ export default function Home() {
   return (
     <div
       style={{
-        background: "linear-gradient(180deg, #0e1535, #071427)",
+        background: "linear-gradient(180deg, #133f05, #310812)",
         color: "white",
         minHeight: "100vh",
         padding: "40px 20px",
@@ -231,7 +231,7 @@ export default function Home() {
               style={{
                 fontSize: "20px",
                 lineHeight: "1.6",
-                color: "#c9de25",
+                color: "#c4db11",
                 marginBottom: "30px",
               }}
             >
@@ -398,7 +398,18 @@ export default function Home() {
             textAlign: "center",
           }}
         >
-          © 2026 Birring Data Analytics — Behavioural, non‑advisory ASX analytics.  
+          © 2026 Birring Data Analytics — Behavioural, non‑advisory ASX analytics. 
+          <br />
+
+      Contact:{" "}
+   <a
+  href="mailto:birringanalytics@outlook.com"
+  style={{ color: "#9cc9ff" }}
+>
+  birringanalytics@outlook.com
+   </a>
+
+   <br /> 
           Raw Data sourced from MarketIndex.com.au.
         </footer>
       </div>
