@@ -1,4 +1,5 @@
 "use client";
+import { useUser, UserButton } from "@clerk/nextjs";
 
 import { useEffect, useState } from "react";
 
@@ -25,6 +26,8 @@ import {
 /* ============================================================
    TOP 10 STRONG TABLE
    ============================================================ */
+
+   
 
 function Top10Strong() {
   const [rows, setRows] = useState<any[]>([]);
@@ -190,6 +193,7 @@ function CategoryCountsText() {
    ============================================================ */
 
 export default function Home() {
+  const { isSignedIn } = useUser();
   return (
     <div
       style={{
@@ -241,6 +245,39 @@ export default function Home() {
             </p>
 
             {/* CTA BUTTONS */}
+
+{isSignedIn ? (
+  <div
+    style={{
+      marginTop: "20px",
+      display: "flex",
+      alignItems: "center",
+      gap: "12px",
+    }}
+  >
+    <UserButton />
+ 
+    <span
+      style={{
+        color: "#c9de25",
+        fontSize: "18px",
+        fontWeight: "600",
+      }}
+    >
+      My Account
+    </span>
+  </div>
+) : (
+  <a
+    href="/sign-in"
+    style={btnGreen}
+    onMouseEnter={hoverEnter}
+    onMouseLeave={hoverLeave}
+  >
+    👤 Login
+  </a>
+)}
+
             <div style={{ marginTop: "10px" }}>
               <form
   action="/lookup"
@@ -297,6 +334,11 @@ export default function Home() {
               >
                 📊 ASX Market Macro Snapshot
               </a>
+
+      
+
+ 
+
             </div>
           </div>
 
