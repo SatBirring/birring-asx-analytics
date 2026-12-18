@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { FormEvent, CSSProperties } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { useUser, useSession } from "@clerk/nextjs";
 import Link from "next/link";
 import { createClerkSupabaseClient } from "@/lib/supabase";
+import {
+  btnBlue,
+  btnNavy,
+  btnLime,
+  btnRed,
+  hoverEnter,
+  hoverLeave,
+} from "@/components/ButtonStyles";
 
 type Row = {
   code: string;
@@ -17,15 +25,12 @@ type Row = {
 
 const cell: CSSProperties = { padding: "10px" };
 
-const button: CSSProperties = {
-  display: "inline-block",
-  padding: "12px 20px",
-  borderRadius: "8px",
-  border: "none",
-  color: "white",
+const buttonSize: CSSProperties = {
+  padding: "10px 18px",
   fontSize: "16px",
-  fontWeight: 600,
-  textDecoration: "none",
+  marginRight: 0,
+  marginBottom: 0,
+  border: "none",
   cursor: "pointer",
   whiteSpace: "nowrap",
 };
@@ -43,7 +48,7 @@ export default function WatchlistPage() {
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  // LOAD SAVED CODES
+  // LOAD SAVED STOCKS
   useEffect(() => {
     if (!isLoaded) return;
 
@@ -93,7 +98,7 @@ export default function WatchlistPage() {
     return () => { cancelled = true; };
   }, [isLoaded, isSignedIn, user, session]);
 
-  // LOAD ANALYTICS
+  // LOAD CSV ANALYTICS
   useEffect(() => {
     if (loading) return;
 
@@ -213,7 +218,7 @@ export default function WatchlistPage() {
       <div style={{ ...page, textAlign: "center" }}>
         <h1>Please Sign In</h1>
         <p>You must be signed in to access your watchlist.</p>
-        <Link href="/sign-in" style={{ ...button, background: "#2196F3" }}>
+        <Link href="/sign-in" style={{ ...btnBlue, ...buttonSize }}>
           Login
         </Link>
       </div>
@@ -224,51 +229,88 @@ export default function WatchlistPage() {
     <div style={page}>
       <h1 style={{ color: "#fbdd59" }}>⭐ My Watchlist</h1>
 
-      <p style={{ color: "#c9de25", fontSize: "18px", margin: "25px 0 30px" }}>
+      <p style={{
+        color: "#c9de25",
+        fontSize: "18px",
+        margin: "25px 0 30px",
+      }}>
         Stocks Saved: {stocks.length} / 30
       </p>
 
       {loading && <p>Loading watchlist...</p>}
       {error && <p style={{ color: "#ff9999" }}>{error}</p>}
 
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "30px" }}>
-        <form onSubmit={addStock} style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+      {/* ADD STOCK AND NAVIGATION */}
+      <div style={{
+        display: "flex",
+        gap: "10px",
+        flexWrap: "wrap",
+        marginBottom: "30px",
+      }}>
+        <form onSubmit={addStock} style={{
+          display: "flex",
+          gap: "10px",
+          flexWrap: "wrap",
+        }}>
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="ENTER ASX CODE"
             aria-label="ASX code"
             style={{
-              padding: "12px", width: "220px", fontSize: "16px",
-              borderRadius: "8px", border: "1px solid #1c3558",
-              background: "#115c33", color: "white",
+              padding: "12px",
+              width: "220px",
+              fontSize: "16px",
+              borderRadius: "8px",
+              border: "1px solid #1c3558",
+              background: "#115c33",
+              color: "white",
             }}
           />
 
           <button
             type="submit"
             disabled={saving || loading || removing !== null}
-            style={{ ...button, background: "#2196F3" }}
+            style={{
+              ...btnBlue,
+              ...buttonSize,
+              opacity: saving || loading || removing !== null ? 0.6 : 1,
+            }}
+            onMouseEnter={hoverEnter}
+            onMouseLeave={hoverLeave}
           >
             {saving ? "Saving..." : "⭐ Add Stock"}
           </button>
         </form>
 
-        <Link href="/" style={{ ...button, background: "#475569" }}>
+        <Link
+          href="/"
+          style={{ ...btnNavy, ...buttonSize }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
           🏠 Home
         </Link>
       </div>
 
+      {/* PERSONALISED ANALYTICS TABLE */}
       <div style={{
-        background: "#164c61", padding: "20px", borderRadius: "10px",
+        background: "#164c61",
+        padding: "20px",
+        borderRadius: "10px",
         border: "1px solid #1c3558",
       }}>
-        <h2 style={{ color: "#fbdd59", marginBottom: "20px" }}>
+        <h2 style={{
+          color: "#fbdd59",
+          marginBottom: "20px",
+        }}>
           My Saved Stocks
         </h2>
 
         {!loading && stocks.length === 0 && (
-          <p style={{ color: "#c9de25" }}>Your watchlist is empty.</p>
+          <p style={{ color: "#c9de25" }}>
+            Your watchlist is empty.
+          </p>
         )}
 
         {analyticsLoading && <p>Loading analytics...</p>}
@@ -276,12 +318,21 @@ export default function WatchlistPage() {
         {!loading && !analyticsLoading && stocks.length > 0 && (
           <div style={{ overflowX: "auto" }}>
             <table style={{
-              width: "100%", minWidth: "850px", borderCollapse: "collapse",
+              width: "100%",
+              minWidth: "850px",
+              borderCollapse: "collapse",
             }}>
               <thead>
                 <tr style={{ color: "#fbdd59", textAlign: "left" }}>
-                  {["Code", "Price", "Momentum", "Final Score",
-                    "PE Valuation", "Verdict", "Action"].map((h) => (
+                  {[
+                    "Code",
+                    "Price",
+                    "Momentum",
+                    "Final Score",
+                    "PE Valuation",
+                    "Verdict",
+                    "Action",
+                  ].map((h) => (
                     <th key={h} style={cell}>{h}</th>
                   ))}
                 </tr>
@@ -293,41 +344,46 @@ export default function WatchlistPage() {
 
                   return (
                     <tr key={ticker} style={{
-                      color: "#c9de25", borderBottom: "1px solid #1c3558",
+                      color: "#c9de25",
+                      borderBottom: "1px solid #1c3558",
                     }}>
                       <td style={{ ...cell, fontWeight: 600 }}>{ticker}</td>
                       <td style={cell}>{r?.price ?? "—"}</td>
                       <td style={cell}>{r?.momentum ?? "—"}</td>
-                      <td style={cell}>
-                        {r ? `${r.finalScore}%` : "—"}
-                      </td>
+                      <td style={cell}>{r ? `${r.finalScore}%` : "—"}</td>
                       <td style={cell}>{r?.pevalue ?? "—"}</td>
                       <td style={cell}>{r?.category ?? "Not in CSV"}</td>
+
                       <td style={cell}>
                         <div style={{ display: "flex", gap: "8px" }}>
-                          <a
+
+                          <Link
                             href={`/lookup?code=${encodeURIComponent(ticker)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{
-                              ...button, background: "#92da0c",
-                              color: "black", padding: "10px 16px",
-                            }}
+                            style={{ ...btnLime, ...buttonSize }}
+                            onMouseEnter={hoverEnter}
+                            onMouseLeave={hoverLeave}
                           >
                             Report ⧉
-                          </a>
+                          </Link>
 
                           <button
                             type="button"
                             disabled={removing !== null || saving || loading}
                             onClick={() => removeStock(ticker)}
                             style={{
-                              ...button, background: "#dd78f1",
-                              padding: "10px 16px",
+                              ...btnRed,
+                              ...buttonSize,
+                              opacity: removing !== null || saving || loading
+                                ? 0.6 : 1,
                             }}
+                            onMouseEnter={hoverEnter}
+                            onMouseLeave={hoverLeave}
                           >
                             {removing === ticker ? "Removing..." : "❌ Remove"}
                           </button>
+
                         </div>
                       </td>
                     </tr>

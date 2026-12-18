@@ -12,6 +12,7 @@ import {
   btnNavy,
   btnYellow,
   btnOrange,
+  btnTeal,
   hoverEnter,
   hoverLeave,
   baseButton
@@ -197,6 +198,18 @@ export default function SearchBar({
             📁 Stock Categories
           </button>
         </Link>
+        <Link
+  href="/watchlist"
+  style={{
+    ...btnTeal,
+    padding: "12px 26px",
+    fontSize: "18px",
+  }}
+  onMouseEnter={hoverEnter}
+  onMouseLeave={hoverLeave}
+>
+  ⭐ My Watchlist
+</Link>
 
       </div>
     </div>
