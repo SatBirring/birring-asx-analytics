@@ -19,6 +19,7 @@ type Row = {
   price: number;
   momentum: string;
   finalScore: number;
+  standing: number;
   pevalue: string;
   category: string;
 };
@@ -329,6 +330,7 @@ export default function WatchlistPage() {
                     "Price",
                     "Momentum",
                     "Final Score",
+                    "Market Standing",
                     "PE Valuation",
                     "Verdict",
                     "Action",
@@ -351,10 +353,12 @@ export default function WatchlistPage() {
                       <td style={cell}>{r?.price ?? "—"}</td>
                       <td style={cell}>{r?.momentum ?? "—"}</td>
                       <td style={cell}>{r ? `${r.finalScore}%` : "—"}</td>
+                      <td style={cell}>{r?.standing ?? "—"}</td>
                       <td style={cell}>{r?.pevalue ?? "—"}</td>
                       <td style={cell}>{r?.category ?? "Not in CSV"}</td>
 
                       <td style={cell}>
+
                         <div style={{ display: "flex", gap: "8px" }}>
 
                           <Link
