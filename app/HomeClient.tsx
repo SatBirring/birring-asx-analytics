@@ -335,7 +335,14 @@ export default function Home() {
                 📊 ASX Market Macro Snapshot
               </a>
 
-      
+      <a
+                href="/watchlist"
+                style={btnTeal}
+                onMouseEnter={hoverEnter}
+                onMouseLeave={hoverLeave}
+              >
+                ⭐ My Watchlist
+              </a>
 
  
 
