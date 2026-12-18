@@ -16,6 +16,7 @@ import {
   btnBlue,
   btnYellow,
   btnNavy,
+  btnTeal,
   hoverEnter,
   hoverLeave
 } from "@/components/ButtonStyles";
@@ -104,6 +105,15 @@ function CategoriesPageInner() {
           onMouseLeave={hoverLeave}
         >
           🔍 Stock Lookup
+        </button>
+
+        <button
+          onClick={() => router.push("/watchlist")}
+          style={{ ...btnTeal, padding: "12px 24px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+           ⭐ My Watchlist
         </button>
 
         <button

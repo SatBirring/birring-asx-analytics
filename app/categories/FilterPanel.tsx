@@ -8,6 +8,7 @@ import {
   btnGreen,
   btnGrey,
   btnNavy,
+  btnTeal,
   btnPink,
   btnLime,
   btnOrangeRed,

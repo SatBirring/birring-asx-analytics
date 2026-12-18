@@ -7,6 +7,7 @@ import {
   btnBlue,
   btnOrange,
   btnNavy,
+  btnTeal,
   hoverEnter,
   hoverLeave
 } from "@/components/ButtonStyles";
@@ -63,6 +64,15 @@ export default function MacroPage() {
           onMouseLeave={hoverLeave}
         >
          🏠 Home
+        </button>
+
+         <button
+          onClick={() => router.push("/watchlist")}
+          style={{ ...btnTeal, padding: "12px 24px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+           ⭐ My Watchlist
         </button>
 
         <button
@@ -122,6 +132,15 @@ export default function MacroPage() {
           onMouseLeave={hoverLeave}
         >
           🏠 Home
+        </button>
+
+         <button
+          onClick={() => router.push("/watchlist")}
+          style={{ ...btnTeal, padding: "12px 24px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+           ⭐ My Watchlist
         </button>
 
         <button
