@@ -6,25 +6,16 @@ import { useUser, useSession } from "@clerk/nextjs";
 import Link from "next/link";
 import { createClerkSupabaseClient } from "@/lib/supabase";
 import {
-  btnBlue,
-  btnNavy,
-  btnLime,
-  btnRed,
-  hoverEnter,
-  hoverLeave,
+  btnBlue, btnNavy, btnLime, btnRed,
+  hoverEnter, hoverLeave,
 } from "@/components/ButtonStyles";
 
-type Row = {
-  code: string;
-  price: number;
-  momentum: string;
-  finalScore: number;
-  standing: number;
-  pevalue: string;
-  category: string;
-};
+type Row = Record<string, string>;
 
-const cell: CSSProperties = { padding: "10px" };
+const cell: CSSProperties = {
+  padding: "10px",
+  whiteSpace: "nowrap",
+};
 
 const buttonSize: CSSProperties = {
   padding: "10px 18px",
@@ -35,6 +26,32 @@ const buttonSize: CSSProperties = {
   cursor: "pointer",
   whiteSpace: "nowrap",
 };
+
+const columns = [
+  { title: "Code", field: "Code" },
+  { title: "Price", field: "Price Close Today" },
+  { title: "Target Price", field: "Target Price Limit" },
+  { title: "Verdict", field: "Final Verdict" },
+  { title: "Momentum", field: "Momentum Category" },
+  { title: "Historical Ceiling", field: "Ceiling" },
+  { title: "Historical Floor", field: "Floor" },
+  { title: "PE Valuation", field: "PE Valuation" },
+];
+
+function displayValue(row: Row | undefined, field: string) {
+  if (!row) return "—";
+  const value = row[field];
+  if (!value || value.trim() === "") return "—";
+
+  if (field === "Ceiling" || field === "Floor") {
+    const number = Number(value);
+    return Number.isFinite(number)
+      ? `$${number.toFixed(3)}`
+      : value;
+  }
+
+  return value;
+}
 
 export default function WatchlistPage() {
   const { isLoaded, isSignedIn, user } = useUser();
@@ -48,8 +65,9 @@ export default function WatchlistPage() {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [analyticsError, setAnalyticsError] = useState("");
 
-  // LOAD SAVED STOCKS
+  // Load saved ticker codes from Supabase
   useEffect(() => {
     if (!isLoaded) return;
 
@@ -88,7 +106,9 @@ export default function WatchlistPage() {
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Load failed");
+          setError(
+            e instanceof Error ? e.message : "Unable to load watchlist."
+          );
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -99,13 +119,14 @@ export default function WatchlistPage() {
     return () => { cancelled = true; };
   }, [isLoaded, isSignedIn, user, session]);
 
-  // LOAD CSV ANALYTICS
+  // Fetch full records directly from mainwebdata
   useEffect(() => {
     if (loading) return;
 
-    if (!stocks.length) {
+    if (stocks.length === 0) {
       setRows([]);
       setAnalyticsLoading(false);
+      setAnalyticsError("");
       return;
     }
 
@@ -113,22 +134,34 @@ export default function WatchlistPage() {
 
     async function load() {
       setAnalyticsLoading(true);
+      setAnalyticsError("");
       setRows([]);
 
       try {
         const codes = encodeURIComponent(stocks.join(","));
-        const res = await fetch(`/api/watchlistData?codes=${codes}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/mainwebdata?codes=${codes}`,
+          { cache: "no-store", signal: controller.signal }
+        );
 
-        if (!res.ok) throw new Error(`Analytics error: ${res.status}`);
+        if (!res.ok) {
+          throw new Error(`Analytics request failed (${res.status}).`);
+        }
 
         const data = await res.json();
-        if (!controller.signal.aborted) setRows(data.rows ?? []);
+
+        if (!Array.isArray(data.rows)) {
+          throw new Error("Unexpected analytics response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setRows(data.rows);
+        }
       } catch (e) {
         if (!controller.signal.aborted) {
-          setError(e instanceof Error ? e.message : "Analytics failed");
+          setAnalyticsError(
+            e instanceof Error ? e.message : "Unable to load analytics."
+          );
         }
       } finally {
         if (!controller.signal.aborted) setAnalyticsLoading(false);
@@ -139,13 +172,15 @@ export default function WatchlistPage() {
     return () => controller.abort();
   }, [stocks, loading]);
 
-  // ADD STOCK
+  // Add stock with button or Enter key
   async function addStock(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const ticker = code.trim().toUpperCase();
 
-    if (saving || removing || loading) return;
+    if (saving || removing !== null || loading) return;
     if (!ticker) return setError("Enter an ASX code.");
+    if (!/^[A-Z0-9]{1,10}$/.test(ticker))
+      return setError("Enter a valid ASX ticker code.");
     if (!user || !session) return setError("Please sign in.");
     if (stocks.includes(ticker)) return setError("Already saved.");
     if (stocks.length >= 30) return setError("Maximum 30 stocks.");
@@ -165,18 +200,20 @@ export default function WatchlistPage() {
 
       if (error) throw error;
 
-      setStocks((s) => [...s, ticker]);
+      setStocks((previous) => [...previous, ticker]);
       setCode("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to add stock");
+      setError(
+        e instanceof Error ? e.message : "Unable to add stock."
+      );
     } finally {
       setSaving(false);
     }
   }
 
-  // REMOVE STOCK
+  // Remove only this user's matching ticker
   async function removeStock(ticker: string) {
-    if (!user || !session || saving || removing || loading) return;
+    if (!user || !session || saving || removing !== null || loading) return;
 
     setRemoving(ticker);
     setError("");
@@ -196,9 +233,13 @@ export default function WatchlistPage() {
       if (error) throw error;
       if (!data?.length) throw new Error("Stock was not removed.");
 
-      setStocks((s) => s.filter((x) => x !== ticker));
+      setStocks((previous) =>
+        previous.filter((item) => item !== ticker)
+      );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to remove stock");
+      setError(
+        e instanceof Error ? e.message : "Unable to remove stock."
+      );
     } finally {
       setRemoving(null);
     }
@@ -238,14 +279,14 @@ export default function WatchlistPage() {
         Stocks Saved: {stocks.length} / 30
       </p>
 
-      {loading && <p>Loading watchlist...</p>}
+      {loading && <p style={{ color: "#9cc9ff" }}>Loading watchlist...</p>}
       {error && <p style={{ color: "#ff9999" }}>{error}</p>}
 
-      {/* ADD STOCK AND NAVIGATION */}
       <div style={{
         display: "flex",
         gap: "10px",
         flexWrap: "wrap",
+        alignItems: "center",
         marginBottom: "30px",
       }}>
         <form onSubmit={addStock} style={{
@@ -294,17 +335,13 @@ export default function WatchlistPage() {
         </Link>
       </div>
 
-      {/* PERSONALISED ANALYTICS TABLE */}
       <div style={{
         background: "#164c61",
         padding: "20px",
         borderRadius: "10px",
         border: "1px solid #1c3558",
       }}>
-        <h2 style={{
-          color: "#fbdd59",
-          marginBottom: "20px",
-        }}>
+        <h2 style={{ color: "#fbdd59", marginBottom: "20px" }}>
           My Saved Stocks
         </h2>
 
@@ -314,53 +351,58 @@ export default function WatchlistPage() {
           </p>
         )}
 
-        {analyticsLoading && <p>Loading analytics...</p>}
+        {analyticsLoading && (
+          <p style={{ color: "#9cc9ff" }}>Loading analytics...</p>
+        )}
 
-        {!loading && !analyticsLoading && stocks.length > 0 && (
+        {analyticsError && (
+          <p style={{ color: "#ff9999" }}>
+            Analytics error: {analyticsError}
+          </p>
+        )}
+
+        {!loading && !analyticsLoading &&
+          !analyticsError && stocks.length > 0 && (
           <div style={{ overflowX: "auto" }}>
             <table style={{
               width: "100%",
-              minWidth: "850px",
+              minWidth: "1050px",
               borderCollapse: "collapse",
             }}>
               <thead>
                 <tr style={{ color: "#fbdd59", textAlign: "left" }}>
-                  {[
-                    "Code",
-                    "Price",
-                    "Momentum",
-                    "Final Score",
-                    "Market Standing",
-                    "PE Valuation",
-                    "Verdict",
-                    "Action",
-                  ].map((h) => (
-                    <th key={h} style={cell}>{h}</th>
+                  {columns.map((column) => (
+                    <th key={column.field} style={cell}>
+                      {column.title}
+                    </th>
                   ))}
+                  <th style={cell}>Action</th>
                 </tr>
               </thead>
 
               <tbody>
                 {stocks.map((ticker) => {
-                  const r = rows.find((x) => x.code === ticker);
+                  const row = rows.find((r) => r["Code"] === ticker);
 
                   return (
                     <tr key={ticker} style={{
                       color: "#c9de25",
                       borderBottom: "1px solid #1c3558",
                     }}>
-                      <td style={{ ...cell, fontWeight: 600 }}>{ticker}</td>
-                      <td style={cell}>{r?.price ?? "—"}</td>
-                      <td style={cell}>{r?.momentum ?? "—"}</td>
-                      <td style={cell}>{r ? `${r.finalScore}%` : "—"}</td>
-                      <td style={cell}>{r?.standing ?? "—"}</td>
-                      <td style={cell}>{r?.pevalue ?? "—"}</td>
-                      <td style={cell}>{r?.category ?? "Not in CSV"}</td>
+                      {columns.map((column) => (
+                        <td key={column.field} style={cell}>
+                          {column.field === "Code"
+                            ? ticker
+                            : displayValue(row, column.field)}
+                        </td>
+                      ))}
 
                       <td style={cell}>
-
-                        <div style={{ display: "flex", gap: "8px" }}>
-
+                        <div style={{
+                          display: "flex",
+                          gap: "8px",
+                          alignItems: "center",
+                        }}>
                           <Link
                             href={`/lookup?code=${encodeURIComponent(ticker)}`}
                             target="_blank"
@@ -379,15 +421,17 @@ export default function WatchlistPage() {
                             style={{
                               ...btnRed,
                               ...buttonSize,
-                              opacity: removing !== null || saving || loading
-                                ? 0.6 : 1,
+                              opacity:
+                                removing !== null || saving || loading
+                                  ? 0.6 : 1,
                             }}
                             onMouseEnter={hoverEnter}
                             onMouseLeave={hoverLeave}
                           >
-                            {removing === ticker ? "Removing..." : "❌ Remove"}
+                            {removing === ticker
+                              ? "Removing..."
+                              : "❌ Remove"}
                           </button>
-
                         </div>
                       </td>
                     </tr>

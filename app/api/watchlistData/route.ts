@@ -1,9 +1,9 @@
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-
 import { NextResponse } from "next/server";
-import fs from "fs";
-import path from "path";
+import { GET as getMainWebData } from "../mainwebdata/route";
+
+export const dynamic = "force-dynamic";
+
+type MainRow = Record<string, string>;
 
 type AnalyticsRow = {
   code: string;
@@ -19,7 +19,6 @@ type AnalyticsRow = {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-
     const codesParam = searchParams.get("codes");
 
     if (!codesParam) {
@@ -42,80 +41,36 @@ export async function GET(request: Request) {
       );
     }
 
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "WEB Data.csv"
-    );
+    const response = await getMainWebData(request);
 
-    const fileContent = fs.readFileSync(filePath, "utf8");
+    if (!response.ok) {
+      const result = await response.json();
 
-    const lines = fileContent
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-
-    const header = lines[0]
-      .split(",")
-      .map((h) => h.trim().toLowerCase());
-
-    const idxCode = header.indexOf("code");
-    const idxCompany = header.indexOf("company");
-    const idxMomentum = header.indexOf("momentum category");
-    const idxFinalScore = header.indexOf("final score");
-    const idxStanding = header.indexOf("market standing score");
-    const idxCategory = header.indexOf("final verdict");
-    const idxPrice = header.indexOf("close price");
-    const idxPeValue = header.indexOf("pe valuation");
-
-    const requiredIndexes = [
-      idxCode,
-      idxCompany,
-      idxMomentum,
-      idxFinalScore,
-      idxStanding,
-      idxCategory,
-      idxPrice,
-      idxPeValue,
-    ];
-
-    if (requiredIndexes.some((index) => index < 0)) {
-      throw new Error("Required CSV columns are missing.");
+      return NextResponse.json(
+        {
+          error:
+            result.error || "Unable to load watchlist analytics.",
+        },
+        { status: response.status }
+      );
     }
 
-    const requestedCodes = new Set(codes);
+    const result = await response.json();
 
-    const rowsByCode = new Map<string, AnalyticsRow>();
-
-    for (let i = 1; i < lines.length; i++) {
-      const row = lines[i].split(",");
-
-      const stockCode = row[idxCode]
-        ?.trim()
-        .toUpperCase();
-
-      if (!stockCode || !requestedCodes.has(stockCode)) {
-        continue;
-      }
-
-      rowsByCode.set(stockCode, {
-        code: stockCode,
-        name: row[idxCompany],
-        momentum: row[idxMomentum],
-        pevalue: row[idxPeValue],
-        finalScore: parseFloat(row[idxFinalScore]) || 0,
-        standing: parseFloat(row[idxStanding]) || 0,
-        category: row[idxCategory],
-        price: parseFloat(row[idxPrice]) || 0,
-      });
-    }
-
-    const rows = codes
-      .map((code) => rowsByCode.get(code))
-      .filter((row): row is AnalyticsRow => row !== undefined);
+    const rows: AnalyticsRow[] = (
+      (result.rows ?? []) as MainRow[]
+    ).map((row) => ({
+      code: row["Code"],
+      name: row["Company"],
+      momentum: row["Momentum Category"],
+      pevalue: row["PE Valuation"],
+      finalScore: parseFloat(row["Final Score"]) || 0,
+      standing: parseFloat(row["Market Standing Score"]) || 0,
+      category: row["Final Verdict"],
+      price: parseFloat(row["Close Price"]) || 0,
+    }));
 
     return NextResponse.json({ rows });
-
   } catch (err) {
     console.error("Watchlist Data API Error:", err);
 
