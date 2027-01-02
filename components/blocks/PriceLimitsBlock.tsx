@@ -71,6 +71,27 @@ export default function PriceLimitsBlock({ row }: { row: any }) {
           <span>{row["Target Price Limit"]}</span>
         </div>
         
+        <div
+  style={{
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "12px",
+    color: "#023f5c",
+  }}
+>
+  <strong>Historical Floor/Ceiling:</strong>
+  <span>
+    {row["Floor"] != null && row["Floor"] !== ""
+      ? `$${row["Floor"]}`
+      : "—"}
+  </span>
+  <span>
+    {row["Ceiling"] != null && row["Ceiling"] !== ""
+      ? `$${row["Ceiling"]}`
+      : "—"}
+  </span>
+</div>
+        
         <div style={{ display: "flex", justifyContent: "space-between", color: "#11ad16" }}>
           <strong>Upper Price Limit:</strong>
           <span>{row["Expected Move Up"]}</span>
@@ -90,6 +111,8 @@ export default function PriceLimitsBlock({ row }: { row: any }) {
           <span>{row["Stop price Limit"]}</span>
         </div>
       </div>
+
+      
 
       {/* Gradient bar */}
       <div

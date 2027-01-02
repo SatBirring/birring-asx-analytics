@@ -30,20 +30,43 @@ function LookupContent() {
     "";
 
   useEffect(() => {
-    async function autoSearch() {
-      if (!autoCode) return;
+  if (!autoCode) return;
 
-      const res = await fetch(`/api/stock?query=${autoCode}`);
+  const controller = new AbortController();
+
+  async function autoSearch() {
+    try {
+      const ticker = autoCode.trim().toUpperCase();
+
+      const res = await fetch(
+        `/api/mainwebdata?code=${encodeURIComponent(ticker)}`,
+        {
+          cache: "no-store",
+          signal: controller.signal,
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error(`Lookup failed (${res.status})`);
+      }
+
       const data = await res.json();
 
-      const best =
-        data.results && data.results.length > 0 ? [data.results[0]] : [];
-
-      setResults(best);
+      if (!controller.signal.aborted) {
+        setResults(Array.isArray(data.rows) ? data.rows.slice(0, 1) : []);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        console.error("Automatic lookup failed:", err);
+        setResults([]);
+      }
     }
+  }
 
-    autoSearch();
-  }, [autoCode]);
+  void autoSearch();
+
+  return () => controller.abort();
+}, [autoCode]);
 
   return (
     <>

@@ -5,104 +5,140 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ASX_CODES } from "@/data/asxCodes";
 
-// GLOBAL BUTTON SYSTEM
 import {
   btnBlue,
   btnGrey,
   btnNavy,
   btnYellow,
   btnOrange,
-  btnTeal,
+  btnGreen,
   hoverEnter,
   hoverLeave,
-  baseButton
 } from "@/components/ButtonStyles";
+
+type StockRow = Record<string, any>;
 
 export default function SearchBar({
   onResult,
   prefill = "",
 }: {
-  onResult: (data: any[]) => void;
+  onResult: (data: StockRow[]) => void;
   prefill?: string;
 }) {
   const [query, setQuery] = useState(prefill);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState("");
+
   const router = useRouter();
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target.value.toUpperCase();
     setQuery(input);
+    setError("");
 
-    if (!input) {
+    if (!input.trim()) {
       setSuggestions([]);
       return;
     }
 
-    const filtered = ASX_CODES.filter((code) =>
-      code.startsWith(input)
+    const matches = ASX_CODES.filter((code) =>
+      code.toUpperCase().startsWith(input.trim())
     );
 
-    setSuggestions(filtered.slice(0, 10));
+    setSuggestions(matches.slice(0, 10));
   }
 
   function handleSelect(code: string) {
     setQuery(code);
     setSuggestions([]);
-    router.push(`/${code}`);
+    router.push(`/${encodeURIComponent(code)}`);
   }
 
   async function handleSearch() {
-    if (!query.trim()) return;
+    const ticker = query.trim().toUpperCase();
+    if (!ticker || searching) return;
 
-    const res = await fetch(`/api/stock?query=${encodeURIComponent(query.trim())}`);
-    const data = await res.json();
+    setSearching(true);
+    setError("");
+    setSuggestions([]);
 
-    const results: Array<{ code?: string; Code?: string }> = Array.isArray(data.results)
-      ? data.results
-      : [];
+    try {
+      const isExact = ASX_CODES.some(
+        (code) => code.toUpperCase() === ticker
+      );
 
-    const q = query.trim().toUpperCase();
+      const url = isExact
+        ? `/api/mainwebdata?code=${encodeURIComponent(ticker)}`
+        : `/api/stock?query=${encodeURIComponent(ticker)}`;
 
-    const sorted = results.slice().sort((a: any, b: any) => {
-      const aRaw = typeof a.code === "string" ? a.code : typeof a.Code === "string" ? a.Code : "";
-      const bRaw = typeof b.code === "string" ? b.code : typeof b.Code === "string" ? b.Code : "";
+      const res = await fetch(url, { cache: "no-store" });
 
-      const aCode = aRaw.toUpperCase();
-      const bCode = bRaw.toUpperCase();
+      if (!res.ok) {
+        throw new Error(`Search failed (${res.status}).`);
+      }
 
-      const aExact = aCode === q;
-      const bExact = bCode === q;
-      if (aExact !== bExact) return aExact ? -1 : 1;
+      const data = await res.json();
 
-      const aStarts = aCode.startsWith(q);
-      const bStarts = bCode.startsWith(q);
-      if (aStarts !== bStarts) return aStarts ? -1 : 1;
+      const results: StockRow[] = isExact
+        ? (data.rows ?? [])
+        : (data.results ?? []);
 
-      return aCode.localeCompare(bCode);
-    });
+      if (!Array.isArray(results)) {
+        throw new Error("Invalid search response.");
+      }
 
-    onResult(sorted);
+      const sorted = results.slice().sort((a, b) => {
+        const aCode = String(a["Code"] ?? a.code ?? "").toUpperCase();
+        const bCode = String(b["Code"] ?? b.code ?? "").toUpperCase();
+
+        const aExact = aCode === ticker;
+        const bExact = bCode === ticker;
+
+        if (aExact !== bExact) return aExact ? -1 : 1;
+
+        const aStarts = aCode.startsWith(ticker);
+        const bStarts = bCode.startsWith(ticker);
+
+        if (aStarts !== bStarts) return aStarts ? -1 : 1;
+
+        return aCode.localeCompare(bCode);
+      });
+
+      onResult(sorted);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to search stocks."
+      );
+      onResult([]);
+    } finally {
+      setSearching(false);
+    }
   }
 
   function handleReset() {
     setQuery("");
     setSuggestions([]);
+    setError("");
     onResult([]);
   }
 
-  function goHome() {
-    router.push("/");
-  }
-
   return (
-    <div style={{ marginBottom: "20px", width: "100%", position: "relative" }}>
+    <div style={{
+      marginBottom: "20px",
+      width: "100%",
+      position: "relative",
+    }}>
       <input
         type="text"
         placeholder="Search ASX stock (Code)"
         value={query}
         onChange={handleChange}
         onKeyDown={(e) => {
-          if (e.key === "Enter") handleSearch();
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void handleSearch();
+          }
           if (e.key === "Escape") handleReset();
         }}
         style={{
@@ -116,23 +152,21 @@ export default function SearchBar({
         }}
       />
 
-      {/* Auto-suggest dropdown */}
       {suggestions.length > 0 && (
-        <ul
-          style={{
-            position: "absolute",
-            top: "48px",
-            left: 0,
-            width: "300px",
-            background: "white",
-            border: "1px solid #ccc",
-            borderRadius: "6px",
-            listStyle: "none",
-            margin: 0,
-            padding: 0,
-            zIndex: 10,
-          }}
-        >
+        <ul style={{
+          position: "absolute",
+          top: "48px",
+          left: 0,
+          width: "300px",
+          background: "white",
+          color: "black",
+          border: "1px solid #ccc",
+          borderRadius: "6px",
+          listStyle: "none",
+          margin: 0,
+          padding: 0,
+          zIndex: 10,
+        }}>
           {suggestions.map((code) => (
             <li
               key={code}
@@ -149,19 +183,34 @@ export default function SearchBar({
         </ul>
       )}
 
-      {/* BUTTONS */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "10px" }}>
+      {error && (
+        <p style={{ color: "#ff7777" }}>{error}</p>
+      )}
 
+      <div style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "10px",
+        marginTop: "10px",
+      }}>
         <button
-          onClick={handleSearch}
-          style={{ ...btnBlue, padding: "12px 26px", fontSize: "20px" }}
+          type="button"
+          onClick={() => void handleSearch()}
+          disabled={searching}
+          style={{
+            ...btnBlue,
+            padding: "12px 26px",
+            fontSize: "20px",
+            opacity: searching ? 0.6 : 1,
+          }}
           onMouseEnter={hoverEnter}
           onMouseLeave={hoverLeave}
         >
-          🔍 Search
+          {searching ? "Searching..." : "🔍 Search"}
         </button>
 
         <button
+          type="button"
           onClick={handleReset}
           style={{ ...btnGrey, padding: "12px 26px", fontSize: "20px" }}
           onMouseEnter={hoverEnter}
@@ -171,7 +220,8 @@ export default function SearchBar({
         </button>
 
         <button
-          onClick={goHome}
+          type="button"
+          onClick={() => router.push("/")}
           style={{ ...btnNavy, padding: "12px 26px", fontSize: "20px" }}
           onMouseEnter={hoverEnter}
           onMouseLeave={hoverLeave}
@@ -179,38 +229,32 @@ export default function SearchBar({
           Home
         </button>
 
-        <Link href="/macro">
-          <button
-            style={{ ...btnYellow, padding: "12px 26px", fontSize: "18px" }}
-            onMouseEnter={hoverEnter}
-            onMouseLeave={hoverLeave}
-          >
-            📊 Market & Sector Data
-          </button>
-        </Link>
-
-        <Link href="/categories">
-          <button
-            style={{ ...btnOrange, padding: "12px 26px", fontSize: "18px" }}
-            onMouseEnter={hoverEnter}
-            onMouseLeave={hoverLeave}
-          >
-            📁 Stock Categories
-          </button>
-        </Link>
         <Link
-  href="/watchlist"
-  style={{
-    ...btnTeal,
-    padding: "12px 26px",
-    fontSize: "18px",
-  }}
-  onMouseEnter={hoverEnter}
-  onMouseLeave={hoverLeave}
->
-  ⭐ My Watchlist
-</Link>
+          href="/macro"
+          style={{ ...btnYellow, padding: "12px 26px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+          📊 Market & Sector Data
+        </Link>
 
+        <Link
+          href="/categories"
+          style={{ ...btnOrange, padding: "12px 26px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+          📁 Stock Categories
+        </Link>
+
+        <Link
+          href="/watchlist"
+          style={{ ...btnGreen, padding: "12px 26px", fontSize: "18px" }}
+          onMouseEnter={hoverEnter}
+          onMouseLeave={hoverLeave}
+        >
+          ⭐ My Watchlist
+        </Link>
       </div>
     </div>
   );

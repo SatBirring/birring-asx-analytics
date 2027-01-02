@@ -3,6 +3,21 @@
 export default function StockInfoBlock({ row }: { row: any }) {
   if (!row) return null;
 
+function formatMarketCap(value: unknown): string {
+  const number = Number(String(value ?? "").replace(/[$,]/g, ""));
+
+  if (!Number.isFinite(number)) return "NA";
+
+  const abs = Math.abs(number);
+
+  if (abs >= 1e12) return `$${(number / 1e12).toFixed(2)} Trillion`;
+  if (abs >= 1e9) return `$${(number / 1e9).toFixed(2)} Billion`;
+  if (abs >= 1e6) return `$${(number / 1e6).toFixed(2)} Million`;
+
+  return `$${number.toLocaleString("en-AU")}`;
+}
+
+
   return (
     <div
       style={{
@@ -78,7 +93,8 @@ export default function StockInfoBlock({ row }: { row: any }) {
         }}
       >
         <div>
-          <strong>Market Cap: $</strong> {row["Market cap Measured"]}
+          <strong>Market Cap: </strong>
+          {formatMarketCap(row["Market cap Measured"])}
         </div>
 
         <div>
